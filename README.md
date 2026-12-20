@@ -4,7 +4,7 @@ Example contracts and specifications for Ratsol.
 
 Ratsol aims to give Solidity smart contracts, including contracts written by AI, a machine-checked proof that they meet their specification. These examples define the first supported subset and serve as regression tests for [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean) and [`ratsol-cli`](https://github.com/RatSOL-labs/ratsol-cli).
 
-> **Status:** early. The Owner and Receiver examples have their contract, a mutant, and Foundry tests; the Owner proofs live in [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean). Specifications use a draft syntax that is not final and are not written yet.
+> **Status:** early. The Owner, Receiver and Vault examples have their contract, a mutant, and Foundry tests; the Owner and Vault proofs live in [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean). Specifications use a draft syntax that is not final and are not written yet.
 
 ## Planned examples
 
@@ -35,6 +35,7 @@ forge test
 |---|---|---|---|---|
 | Owner | `src/Owner.sol` | `src/mutants/OwnerBuggy.sol` (no access check) | `test/Owner.t.sol`: 7 scenarios, the same ones `ratsol-lean` runs on the Yul semantics | Access check with a symbolic caller, in `ratsol-lean` (`test/RatsolTest/Owner/AccessCheck.lean`) |
 | Receiver | `src/Receiver.sol` (`receive` and a non-payable `fallback`) | `src/mutants/ReceiverBuggy.sol` (payable `fallback`) | `test/Receiver.t.sol`: 8 scenarios, the same ones `ratsol-lean` runs on the Yul semantics | None yet. It exists to test the semantics: `solc` puts `receive` and `fallback` after a selector `switch` without `default` |
+| Vault | `src/Vault.sol` (`mapping(address => uint256)` ledger: `deposit`, and `withdraw`, which does not send ether back) | `src/mutants/VaultBuggy.sol` (no balance check, the subtraction wraps around) | `test/Vault.t.sol`: 9 scenarios, the same ones `ratsol-lean` runs on the Yul semantics | Withdrawing more than the balance reverts, and a withdrawal leaves other users' balances unchanged (assuming keccak256 is collision-free), in `ratsol-lean` (`test/RatsolTest/Vault/Withdraw.lean`) |
 
 ## Layout
 
