@@ -33,7 +33,7 @@ forge test
 
 | Example | Contract | Mutant | Tests | Proof |
 |---|---|---|---|---|
-| Owner | `src/Owner.sol` | `src/mutants/OwnerBuggy.sol` (no access check) | `test/Owner.t.sol`: 7 scenarios, the same ones `ratsol-lean` runs on the Yul semantics | Access check with a symbolic caller, in `ratsol-lean` (`test/RatsolTest/Owner/AccessCheck.lean`) |
+| Owner | `src/Owner.sol` | `src/mutants/OwnerBuggy.sol` (no access check) | `test/Owner.t.sol`: 7 scenarios, the same ones `ratsol-lean` runs on the Yul semantics | Only the owner can change the owner, the getter returns the stored owner, and calls with a value, a dirty address, short calldata or an unknown selector revert, over the whole runtime dispatcher with symbolic storage, caller and argument, in `ratsol-lean` (`test/RatsolTest/Owner/Dispatcher.lean`) |
 | Receiver | `src/Receiver.sol` (`receive` and a non-payable `fallback`) | `src/mutants/ReceiverBuggy.sol` (payable `fallback`) | `test/Receiver.t.sol`: 8 scenarios, the same ones `ratsol-lean` runs on the Yul semantics | None yet. It exists to test the semantics: `solc` puts `receive` and `fallback` after a selector `switch` without `default` |
 | Vault | `src/Vault.sol` (`mapping(address => uint256)` ledger: `deposit`, and `withdraw`, which does not send ether back) | `src/mutants/VaultBuggy.sol` (no balance check, the subtraction wraps around) | `test/Vault.t.sol`: 9 scenarios, the same ones `ratsol-lean` runs on the Yul semantics | Withdrawing more than the balance reverts, and a withdrawal leaves other users' balances unchanged (assuming keccak256 is collision-free), in `ratsol-lean` (`test/RatsolTest/Vault/Withdraw.lean`) |
 
