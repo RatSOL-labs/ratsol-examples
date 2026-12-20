@@ -4,7 +4,8 @@ src = "src"
 test = "test"
 out = "out"
 cache_path = "cache"
-solc_version = "0.8.26"
+solc_version = "0.8.39"
+# Not solc's default (osaka): the semantics Ratsol proves against model the Cancun rules and opcodes.
 evm_version = "cancun"
 via_ir = true
 optimizer = true

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-pragma solidity 0.8.26;
+pragma solidity 0.8.39;
 
 // Bug: the fallback is payable, so a call with an unknown selector keeps the ether it sends.
 contract ReceiverBuggy {
