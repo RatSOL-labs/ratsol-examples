@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-pragma solidity 0.8.26;
+pragma solidity 0.8.39;
 
 import {Receiver} from "../src/Receiver.sol";
 import {ReceiverBuggy} from "../src/mutants/ReceiverBuggy.sol";

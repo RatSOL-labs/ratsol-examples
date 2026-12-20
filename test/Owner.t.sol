@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-pragma solidity 0.8.26;
+pragma solidity 0.8.39;
 
 import {Owner} from "../src/Owner.sol";
 import {OwnerBuggy} from "../src/mutants/OwnerBuggy.sol";

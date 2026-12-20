@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: Apache-2.0
-pragma solidity 0.8.26;
+pragma solidity 0.8.39;
 
 /// A ledger of deposits per address, stored in a mapping.
 /// `withdraw` only debits the ledger: sending ether back needs an external call, which is outside
