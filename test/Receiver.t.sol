@@ -55,7 +55,7 @@ contract ReceiverTest {
     function test_5_shortCalldataRunsFallback() public {
         Receiver r = new Receiver();
         (bool ok,) = send(address(r), 0, hex"0102");
-        require(ok && slot(address(r), 1) == 1);
+        require(ok && slot(address(r), 0) == 0 && slot(address(r), 1) == 1);
     }
 
     function test_6_getter() public {
@@ -76,6 +76,7 @@ contract ReceiverTest {
     function test_8_mutantKeepsValueOnUnknownSelector() public {
         ReceiverBuggy r = new ReceiverBuggy();
         (bool ok,) = send(address(r), 1, abi.encodeWithSelector(UNKNOWN));
-        require(ok && slot(address(r), 1) == 1);
+        // The ether stays in the contract but is not counted in `received`.
+        require(ok && slot(address(r), 0) == 0 && slot(address(r), 1) == 1 && address(r).balance == 1);
     }
 }
