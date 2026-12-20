@@ -23,7 +23,7 @@ Each example comes with:
 
 ## Running the tests
 
-Requires [Foundry](https://getfoundry.sh). `foundry.toml` pins the compiler: `solc` 0.8.26, via-IR, optimizer on with 200 runs, `evmVersion` cancun. Ratsol's results apply only to these exact settings.
+Requires [Foundry](https://getfoundry.sh). `foundry.toml` pins the compiler: `solc` 0.8.39, via-IR, optimizer on with 200 runs, `evmVersion` cancun. Ratsol's results apply only to these exact settings. The EVM version is not `solc`'s default (osaka) because the semantics Ratsol proves against model the Cancun rules and opcodes.
 
 ```bash
 forge test
