@@ -1,0 +1,11 @@
+# Compiler settings are pinned: Ratsol's results apply only to the exact solc version and options used.
+[profile.default]
+src = "src"
+test = "test"
+out = "out"
+cache_path = "cache"
+solc_version = "0.8.26"
+evm_version = "cancun"
+via_ir = true
+optimizer = true
+optimizer_runs = 200

@@ -4,7 +4,7 @@ Example contracts and specifications for Ratsol.
 
 Ratsol aims to give Solidity smart contracts, including contracts written by AI, a machine-checked proof that they meet their specification. These examples define the first supported subset and serve as regression tests for [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean) and [`ratsol-cli`](https://github.com/RatSOL-labs/ratsol-cli).
 
-> **Status:** early design. Specifications use a draft syntax that is not final.
+> **Status:** early. The Owner example has its contract, a mutant, and Foundry tests; its first proof lives in [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean). Specifications use a draft syntax that is not final and are not written yet.
 
 ## Planned examples
 
@@ -20,6 +20,20 @@ Each example comes with:
 - the expected proof obligations,
 - intentionally buggy variants that must produce counterexamples,
 - Foundry tests.
+
+## Running the tests
+
+Requires [Foundry](https://getfoundry.sh). `foundry.toml` pins the compiler: `solc` 0.8.26, via-IR, optimizer on with 200 runs, `evmVersion` cancun. Ratsol's results apply only to these exact settings.
+
+```bash
+forge test
+```
+
+## Current examples
+
+| Example | Contract | Mutant | Tests | Proof |
+|---|---|---|---|---|
+| Owner | `src/Owner.sol` | `src/mutants/OwnerBuggy.sol` (no access check) | `test/Owner.t.sol`: 7 scenarios, the same ones `ratsol-lean` runs on the Yul semantics | Access check with a symbolic caller, in `ratsol-lean` (`test/RatsolTest/Owner/AccessCheck.lean`) |
 
 ## Layout
 
