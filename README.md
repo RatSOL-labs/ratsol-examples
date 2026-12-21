@@ -4,7 +4,7 @@ Example contracts and specifications for Ratsol.
 
 Ratsol aims to give Solidity smart contracts, including contracts written by AI, a machine-checked proof that they meet their specification. These examples define the first supported subset and serve as regression tests for [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean) and [`ratsol-cli`](https://github.com/RatSOL-labs/ratsol-cli).
 
-> **Status:** early. The Owner, Receiver, Vault, Tally, Token and Range examples have their contract, a mutant, and Foundry tests; the Owner, Vault, Tally, Token and Range proofs live in [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean). Specifications use a draft syntax that is not final and are not written yet.
+> **Status:** early. The Owner, Receiver, Vault, Tally, Token and Range examples have their contract, a mutant, and Foundry tests; the Owner, Vault, Tally, Token and Range proofs live in [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean). The Owner, Vault, Tally, Token and Range examples also have a specification (`spec/`), written in the first version of Ratsol's specification language; `ratsol-lean` proves that each contract meets its specification and that each mutant does not.
 
 ## Planned examples
 
@@ -40,11 +40,42 @@ forge test
 | Token | `src/Token.sol` (ERC-20-style: `balanceOf` mapping, `totalSupply`, a constructor that mints the supply to the deployer, and `transfer` with `require` and a message, checked subtraction and checked addition; no events, no allowances) | `src/mutants/TokenBuggy.sol` (reads both balances before writing either, so a transfer to oneself mints) | `test/Token.t.sol`: 10 scenarios, the same ones `ratsol-lean` runs on the Yul semantics, and a test of the constructor | A transfer with enough balance moves the amount and returns `true`; a transfer to oneself keeps the balance; other balances and `totalSupply` are unchanged (assuming keccak256 is collision-free); too little balance reverts with `Error("insufficient balance")` and a receiver overflow with `Panic(0x11)`; value and a dirty address revert; the getters return the stored values, and short calldata or an unknown selector reverts, in `ratsol-lean` (`test/RatsolTest/Token/Transfer.lean`, `Getters.lean`, `Calldata.lean`). The constructor is not covered |
 | Range | `src/Range.sol` (two `uint128` packed in slot 0, an `address` and a `bool` packed in slot 1; `include` takes an `if/else` and checks `low <= high` with `assert`; `setFrozen` writes the `bool` next to the `address`) | `src/mutants/RangeBuggy.sol` (the `else` branch does not compare with `high`, so the range can shrink) | `test/Range.t.sol`: 12 scenarios, the same ones `ratsol-lean` runs on the Yul semantics, and a test of the constructor | `include` writes `low` below the range, `high` above it and nothing inside it; the field written holds the new value and the other field of the slot keeps its value; `include` keeps `low <= high`; the `assert` fails, with `Panic(0x01)`, only from storage that already has `low > high`; a frozen range reverts with `Error("frozen")`; only the keeper sets `frozen`, which keeps `keeper`, and anyone else reverts with `Error("not keeper")`; a dirty `uint128` or `bool` and a value revert; the four getters return their fields, and short calldata or an unknown selector reverts, in `ratsol-lean` (`test/RatsolTest/Range/Include.lean`, `SetFrozen.lean`, `Getters.lean`, `Calldata.lean`). The constructor is not covered |
 
+## Specifications
+
+`spec/<Contract>.spec` says, for each public function, when a call reverts (`reverts_if`) and what
+holds after a call that does not (`ensures`), with `old(...)` for values before the call and
+`result` for the return value. Arithmetic in a specification is on integers and does not wrap. The
+language is described in [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean)'s README.
+
+```
+function withdraw(uint256 amount) {
+  reverts_if msg.value != 0;
+  reverts_if balances[msg.sender] < amount;
+  ensures balances[msg.sender] == old(balances[msg.sender]) - amount;
+  ensures forall (address a) a != msg.sender ==> balances[a] == old(balances[a]);
+}
+```
+
+`ratsol-lean` keeps a copy of each file (`scripts/check_specs.py` checks it is the same, byte for
+byte), translates it into one Lean statement per function, and proves:
+
+| Specification | Met by | Not met by |
+|---|---|---|
+| `spec/Owner.spec` | `Owner` | `OwnerBuggy` |
+| `spec/Vault.spec` | `Vault` | `VaultBuggy`, `VaultUncheckedDeposit` |
+| `spec/Tally.spec` | `Tally` | `TallyBuggy` |
+| `spec/Token.spec` | `Token` | `TokenBuggy` |
+| `spec/Range.spec` | `Range` | `RangeBuggy` |
+
+For Vault, Tally and Token, whose storage has a mapping, both results assume that keccak256 gives
+different keys different slots, as the other proofs about them do. A specification covers the
+deployed code, not the constructor.
+
 ## Layout
 
 | Path | Purpose |
 |---|---|
 | `src/` | Correct contracts |
 | `src/mutants/` | Intentionally buggy variants (negative tests) |
-| `spec/` | Specifications |
+| `spec/` | Specifications, one per contract (see above) |
 | `test/` | Foundry tests |
