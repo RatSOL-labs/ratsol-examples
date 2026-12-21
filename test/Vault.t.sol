@@ -3,6 +3,7 @@ pragma solidity 0.8.39;
 
 import {Vault} from "../src/Vault.sol";
 import {VaultBuggy} from "../src/mutants/VaultBuggy.sol";
+import {VaultUncheckedDeposit} from "../src/mutants/VaultUncheckedDeposit.sol";
 
 interface Vm {
     function prank(address) external;
@@ -11,7 +12,7 @@ interface Vm {
     function load(address, bytes32) external view returns (bytes32);
 }
 
-/// The same nine scenarios as `lake exe vaultScenarios` in ratsol-lean, which runs them on the Yul
+/// The same ten scenarios as `lake exe vaultScenarios` in ratsol-lean, which runs them on the Yul
 /// semantics. Balances are read and set with vm.load and vm.store at the slot Solidity's storage
 /// layout gives `balances[a]`: keccak256(abi.encode(a, 0)), since `balances` is at slot 0.
 contract VaultTest {
@@ -111,5 +112,12 @@ contract VaultTest {
         setBalance(address(v), ALICE, 7);
         require(withdraw(address(v), ALICE, 8));
         require(balanceOf(address(v), ALICE) == type(uint256).max);
+    }
+
+    function test_10_mutantDepositOverflowWraps() public {
+        VaultUncheckedDeposit v = new VaultUncheckedDeposit();
+        setBalance(address(v), ALICE, type(uint256).max);
+        require(deposit(address(v), ALICE, 2));
+        require(balanceOf(address(v), ALICE) == 1);
     }
 }
