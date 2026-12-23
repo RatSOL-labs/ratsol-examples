@@ -11,11 +11,12 @@ interface Vm {
     function load(address, bytes32) external view returns (bytes32);
 }
 
-/// Scenarios 1 to 10 are the same as `lake exe tokenScenarios` in ratsol-lean, which runs them on the
-/// Yul semantics. Balances are read and set with vm.load and vm.store at the slot Solidity's storage
-/// layout gives `balanceOf[a]`: keccak256(abi.encode(a, 0)); `totalSupply` is slot 1. Each token is
-/// deployed with a supply of 0, so the scenarios start from the storage they set.
-/// `test_constructorMints` runs the constructor, which ratsol-lean cannot run yet.
+/// The same twelve scenarios as `lake exe tokenScenarios` in ratsol-lean, which runs them on the Yul
+/// semantics. Balances are read and set with vm.load and vm.store at the slot Solidity's storage
+/// layout gives `balanceOf[a]`: keccak256(abi.encode(a, 0)); `totalSupply` is slot 1. In scenarios 1
+/// to 10 each token is deployed with a supply of 0, so the scenarios start from the storage they set.
+/// Scenarios 11 and 12 check the constructor, which ratsol-lean runs from the creation code: ALICE
+/// deploys a token with a supply of 100.
 contract TokenTest {
     Vm constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
     address constant ALICE = address(0xA11CE);
@@ -139,8 +140,18 @@ contract TokenTest {
         require(balanceOf(address(t), ALICE) == 14);
     }
 
-    function test_constructorMints() public {
+    function test_11_constructorMints() public {
+        vm.prank(ALICE);
         Token t = new Token(100);
-        require(t.totalSupply() == 100 && t.balanceOf(address(this)) == 100);
+        require(keccak256(address(t).code) == keccak256(type(Token).runtimeCode));
+        require(t.totalSupply() == 100 && t.balanceOf(ALICE) == 100);
+    }
+
+    function test_12_transferAfterDeployment() public {
+        vm.prank(ALICE);
+        Token t = new Token(100);
+        (bool ok, bytes memory ret) = transfer(address(t), ALICE, BOB, 30);
+        require(ok && abi.decode(ret, (bool)));
+        require(balanceOf(address(t), ALICE) == 70 && balanceOf(address(t), BOB) == 30 && t.totalSupply() == 100);
     }
 }
