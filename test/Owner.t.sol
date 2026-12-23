@@ -12,6 +12,7 @@ interface Vm {
 }
 
 // Same scenarios as ratsol-lean/test/RatsolTest/Owner/Scenarios.lean, run on the real EVM (differential check).
+// Scenarios 8 and 9 check the constructor, which ratsol-lean runs from the creation code.
 contract OwnerTest {
     Vm constant vm = Vm(0x7109709ECfa91a80626fF3989D68f67F5b1DD12D);
     address constant ALICE = address(0xA11CE);
@@ -21,6 +22,16 @@ contract OwnerTest {
     function deploy() internal returns (Owner o) {
         vm.prank(ALICE);
         o = new Owner();
+    }
+
+    /// Deploys `init` (creation code followed by constructor arguments) from `from` with `value` wei;
+    /// address(0) if the deployment reverted.
+    function deployRaw(address from, uint256 value, bytes memory init) internal returns (address a) {
+        vm.deal(from, value);
+        vm.prank(from);
+        assembly {
+            a := create(value, add(init, 32), mload(init))
+        }
     }
 
     function test_1_ownerSetsOwner() public {
@@ -71,5 +82,17 @@ contract OwnerTest {
         vm.prank(BOB);
         o.setOwner(BOB);
         require(o.owner() == BOB);
+    }
+
+    function test_8_constructorSetsOwner() public {
+        Owner o = deploy();
+        require(keccak256(address(o).code) == keccak256(type(Owner).runtimeCode));
+        require(uint256(vm.load(address(o), 0)) == uint160(ALICE));
+        vm.prank(BOB);
+        require(o.owner() == ALICE);
+    }
+
+    function test_9_constructorWithValueReverts() public {
+        require(deployRaw(ALICE, 1, type(Owner).creationCode) == address(0));
     }
 }

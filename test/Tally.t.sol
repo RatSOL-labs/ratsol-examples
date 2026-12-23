@@ -11,9 +11,10 @@ interface Vm {
     function load(address, bytes32) external view returns (bytes32);
 }
 
-/// The same nine scenarios as `lake exe tallyScenarios` in ratsol-lean, which runs them on the Yul
+/// The same twelve scenarios as `lake exe tallyScenarios` in ratsol-lean, which runs them on the Yul
 /// semantics. Storage is read and set with vm.load and vm.store: `counts[a]` at
 /// keccak256(abi.encode(a, 0)), `total` at slot 1 and `cap` at slot 2. The cap is 10 in every scenario.
+/// Scenarios 10 to 12 check the constructor, which ratsol-lean runs from the creation code.
 contract TallyTest {
     Vm constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
     address constant ALICE = address(0xA11CE);
@@ -39,6 +40,16 @@ contract TallyTest {
         vm.deal(from, value);
         vm.prank(from);
         (ok, ret) = t.call{value: value}(data);
+    }
+
+    /// Deploys `init` (creation code followed by constructor arguments) from `from` with `value` wei;
+    /// address(0) if the deployment reverted.
+    function deployRaw(address from, uint256 value, bytes memory init) internal returns (address a) {
+        vm.deal(from, value);
+        vm.prank(from);
+        assembly {
+            a := create(value, add(init, 32), mload(init))
+        }
     }
 
     function add(address t, address from, uint256 x) internal returns (bool ok, bytes memory ret) {
@@ -107,5 +118,24 @@ contract TallyTest {
         TallyBuggy t = new TallyBuggy(10);
         (bool ok,) = add(address(t), ALICE, 25);
         require(ok && countOf(address(t), ALICE) == 25 && totalOf(address(t)) == 25);
+    }
+
+    function test_10_constructorSetsCap() public {
+        vm.prank(ALICE);
+        Tally t = new Tally(10);
+        require(keccak256(address(t).code) == keccak256(type(Tally).runtimeCode));
+        (bool ok, bytes memory ret) = send(address(t), BOB, 0, abi.encodeWithSelector(t.cap.selector));
+        require(ok && abi.decode(ret, (uint256)) == 10 && totalOf(address(t)) == 0);
+    }
+
+    function test_11_addAboveCapAfterDeployment() public {
+        vm.prank(ALICE);
+        Tally t = new Tally(10);
+        (bool ok,) = add(address(t), ALICE, 25);
+        require(ok && countOf(address(t), ALICE) == 10 && totalOf(address(t)) == 10);
+    }
+
+    function test_12_shortConstructorArgumentReverts() public {
+        require(deployRaw(ALICE, 0, bytes.concat(type(Tally).creationCode, hex"010203")) == address(0));
     }
 }

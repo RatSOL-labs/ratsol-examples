@@ -11,12 +11,12 @@ interface Vm {
     function load(address, bytes32) external view returns (bytes32);
 }
 
-/// Scenarios 1 to 12 are the same as `lake exe rangeScenarios` in ratsol-lean, which runs them on the
+/// The same thirteen scenarios as `lake exe rangeScenarios` in ratsol-lean, which runs them on the
 /// Yul semantics. Storage is read and set with vm.load and vm.store as whole slots, following
 /// Solidity's storage layout: slot 0 holds `low` in its low 128 bits and `high` in its high 128 bits;
-/// slot 1 holds `keeper` in its low 160 bits and `frozen` in the byte above them. Each scenario
-/// deploys a range, then sets both slots, so it starts from the same storage as in ratsol-lean.
-/// `test_constructorSetsRange` runs the constructor, which ratsol-lean cannot run yet.
+/// slot 1 holds `keeper` in its low 160 bits and `frozen` in the byte above them. Scenarios 1 to 12
+/// deploy a range, then set both slots, so each starts from the same storage as in ratsol-lean.
+/// Scenario 13 checks the constructor, which ratsol-lean runs from the creation code.
 contract RangeTest {
     Vm constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
     address constant ALICE = address(0xA11CE);
@@ -151,8 +151,10 @@ contract RangeTest {
         require(r.low() == 5 && r.high() == 7);
     }
 
-    function test_constructorSetsRange() public {
+    function test_13_constructorSetsRange() public {
+        vm.prank(ALICE);
         Range r = new Range(7);
-        require(r.low() == 7 && r.high() == 7 && r.keeper() == address(this) && !r.frozen());
+        require(keccak256(address(r).code) == keccak256(type(Range).runtimeCode));
+        require(r.low() == 7 && r.high() == 7 && r.keeper() == ALICE && !r.frozen());
     }
 }
