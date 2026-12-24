@@ -44,8 +44,10 @@ forge test
 
 `spec/<Contract>.spec` says, for each public function, when a call reverts (`reverts_if`) and what
 holds after a call that does not (`ensures`), with `old(...)` for values before the call and
-`result` for the return value. Arithmetic in a specification is on integers and does not wrap. The
-language is described in [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean)'s README.
+`result` for the return value. Arithmetic in a specification is on integers and does not wrap. An
+`invariant` states a property of the contract's state that every call must keep, and `sum(m)` adds
+up the values of the mapping `m` over every address. The language is described in
+[`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean)'s README.
 
 ```
 function withdraw(uint256 amount) {
@@ -68,10 +70,12 @@ byte), translates it into one Lean statement per function, and proves:
 | `spec/Range.spec` | `Range` | `RangeBuggy` |
 
 For Vault, Tally and Token, whose storage has a mapping, both results assume that keccak256 gives
-different keys different slots, as the other proofs about them do. A specification covers the
-deployed code, not the constructor. Tally's also states an invariant, that the counts add up to the
-total: each function's statement assumes it before the call and asks for it after, and `ratsol-lean`
-proves separately that the deployment establishes it.
+different keys different slots, as the other proofs about them do. The statements of a
+specification cover the deployed code, not the constructor. The specifications of Tally and Token
+also have an invariant, that the counts add up to the total (`sum(counts) == total`) and that the
+balances add up to the total supply (`sum(balanceOf) == totalSupply`): each function's statement
+assumes it before the call and asks for it after, and a separate theorem in `ratsol-lean` proves
+that the constructor establishes it.
 
 ## Layout
 
