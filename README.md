@@ -92,6 +92,10 @@ with both ghost variables at 0. Range's specification has the invariant `low <= 
 `include` needs: from a storage that breaks it, the `assert` can fail. The deployment starts the
 range at `[start, start]`, and `ratsol-lean` proves that it establishes the invariant.
 
+`ratsol verify` proves both parts on its own, that every function keeps the invariant and that the
+deployment establishes it, and reports `PROVED` only if both are proved. A constructor that breaks
+the invariant is `UNKNOWN`.
+
 ## Layout
 
 | Path | Purpose |
