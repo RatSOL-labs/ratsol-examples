@@ -21,6 +21,17 @@ Requires [Foundry](https://getfoundry.sh). `foundry.toml` pins the compiler: `so
 forge test
 ```
 
+## Verifying the examples
+
+Install `ratsol` as the [README of `ratsol-cli`](https://github.com/RatSOL-labs/ratsol-cli#installation) says, then run it in this directory:
+
+```bash
+ratsol verify src/Owner.sol    # one example, which takes less than a minute
+ratsol verify                  # every contract with a specification, one after another
+```
+
+The second command also lists the contracts without a specification, which are Receiver and the mutants.
+
 ## Current examples
 
 | Example | Contract | Mutant | Tests | Proof |
