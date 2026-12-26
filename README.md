@@ -4,7 +4,7 @@ Example contracts and specifications for Ratsol.
 
 Ratsol aims to give Solidity smart contracts, including contracts written by AI, a machine-checked proof that they meet their specification. These examples define the first supported subset and serve as regression tests for [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean) and [`ratsol-cli`](https://github.com/RatSOL-labs/ratsol-cli).
 
-> **Status:** early. The Owner, Receiver, Vault, Tally, Token, Range, Listing and Position examples have their contract, at least one mutant, and Foundry tests; the proofs of all but Receiver live in [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean). The same seven examples also have a specification (`spec/`), written in the first version of Ratsol's specification language; `ratsol-lean` proves that each contract meets its specification and that each mutant does not. The specifications of Vault, Tally, Token and Range have an invariant, and `ratsol-lean` also proves that each of these contracts' deployments establishes it. With `ratsol verify` from [`ratsol-cli`](https://github.com/RatSOL-labs/ratsol-cli), the seven examples with a specification are `PROVED` and, with `cvc5`, each mutant of a specified contract is `DISPROVED`.
+> **Status:** early. The Owner, Receiver, Vault, Tally, Token, Range, Listing, Position and ERC20 examples have their contract, at least one mutant, and Foundry tests; the proofs of all but Receiver live in [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean). The same eight examples also have a specification (`spec/`), written in the first version of Ratsol's specification language; `ratsol-lean` proves that each contract meets its specification, and shows that each mutant does not: by a proof or, for the mutants of Position and ERC20, by replaying a call that breaks the specification. The specifications of Vault, Tally, Token and Range have an invariant, and `ratsol-lean` also proves that each of these contracts' deployments establishes it. With `ratsol verify` from [`ratsol-cli`](https://github.com/RatSOL-labs/ratsol-cli), the eight examples with a specification are `PROVED` and, with `cvc5`, each mutant of a specified contract is `DISPROVED`. ERC20 and its mutants need a higher limit for the proof: `ratsol verify src/ERC20.sol --spec spec/ERC20.spec --max-heartbeats 10000000`, which takes several minutes.
 
 ## Planned examples
 
@@ -41,6 +41,7 @@ forge test
 | Range | `src/Range.sol` (two `uint128` packed in slot 0, an `address` and a `bool` packed in slot 1; `include` takes an `if/else` and checks `low <= high` with `assert`; `setFrozen` writes the `bool` next to the `address`) | `src/mutants/RangeBuggy.sol` (the `else` branch does not compare with `high`, so the range can shrink) | `test/Range.t.sol`: 13 scenarios, one of them of the constructor, the same ones `ratsol-lean` runs on the Yul semantics | `include` writes `low` below the range, `high` above it and nothing inside it; the field written holds the new value and the other field of the slot keeps its value; `include` keeps `low <= high`; the `assert` fails, with `Panic(0x01)`, only from storage that already has `low > high`; a frozen range reverts with `Error("frozen")`; only the keeper sets `frozen`, which keeps `keeper`, and anyone else reverts with `Error("not keeper")`; a dirty `uint128` or `bool` and a value revert; the four getters return their fields, change nothing and revert with a value, and short calldata or an unknown selector reverts, in `ratsol-lean` (`test/RatsolTest/Range/Include.lean`, `SetFrozen.lean`, `Getters.lean`, `Calldata.lean`); for any deployer and any `uint128` `start`, the constructor deploys exactly `solc`'s runtime bytecode, sets `low` and `high` to `start` and the deployer as `keeper` with `frozen` clear and leaves every other slot 0, so `low <= high` (the invariant of `spec/Range.spec`), and reverts with a value or a `start` that is not a `uint128` (`Constructor.lean`) |
 | Listing | `src/Listing.sol` (state variables of several widths: an `address` and a `uint96` fill slot 0, a `uint64`, a `uint8` and a `bytes4` share slot 1, a `bytes32` fills slot 2; `raise` adds to the `uint96` with a check, `extend` writes two fields of slot 1 at once, `describe` writes the `bytes4` and the `bytes32`) | `src/mutants/ListingTruncatedPrice.sol` (the sum is truncated to `uint96`, so the price wraps around); `src/mutants/ListingWrongTag.sol` (the tag is taken from the terms) | `test/Listing.t.sol`: 16 scenarios, one of them of the constructor, the same ones `ratsol-lean` runs on the Yul semantics | Each function meets its specification, which says for every call which fields change, to what, and that the others keep their value, in `ratsol-lean` (`test/RatsolTest/Listing/VC.lean`); neither mutant does (`Mutants.lean`) |
 | Position | `src/Position.sol` (a signed profit or loss, an `int256`, and two `int24` packed with an `address`; checked signed addition and subtraction, and a signed comparison) | `src/mutants/PositionBuggy.sol` (`settle` skips the addition unless `delta > 0`, so a loss is not recorded) | `test/Position.t.sol`: 14 tests, with negative arguments and both ends of each type | The contract meets `spec/Position.spec`, by Ratsol's automation alone, in `ratsol-lean` (`test/RatsolTest/Position/VC.lean`): `settle`, `charge` and `shift` add and subtract exactly and revert exactly when the result does not fit its signed type; `moveTick` reverts exactly below `lower`; only the keeper settles and charges; and each write to the packed slot keeps the other fields |
+| ERC20 | `src/ERC20.sol` (an ERC-20 token: `transfer`, `approve`, `transferFrom` with an allowance that is unlimited at `type(uint256).max`, and the `Transfer` and `Approval` events) | `src/mutants/ERC20KeepsAllowance.sol` (`transferFrom` does not lower the allowance); `src/mutants/ERC20UncheckedAllowance.sol` (`transferFrom` does not check the allowance, the subtraction wraps around) | `test/ERC20.t.sol`: 16 tests, which also check the events | The contract meets `spec/ERC20.spec`, by Ratsol's automation alone, in `ratsol-lean` (`test/RatsolTest/ERC20/VC.lean`): `approve` sets one allowance; `transfer` and `transferFrom` move the amount, and revert exactly when the balance is too small, the receiver's balance would overflow or, for `transferFrom`, the allowance is too small; `transferFrom` lowers the caller's allowance, unless it is unlimited; and no other balance or allowance changes (assuming keccak256 is collision-free) |
 
 ## Specifications
 
@@ -65,7 +66,8 @@ function withdraw(uint256 amount) {
 ```
 
 `ratsol-lean` keeps a copy of each file (`scripts/check_specs.py` checks it is the same, byte for
-byte), translates it into one Lean statement per function, and proves:
+byte), translates it into one Lean statement per function, and proves the results below, except that
+for the mutants of Position and ERC20 it replays a call that breaks the specification:
 
 | Specification | Met by | Not met by |
 |---|---|---|
@@ -76,8 +78,9 @@ byte), translates it into one Lean statement per function, and proves:
 | `spec/Range.spec` | `Range` | `RangeBuggy` |
 | `spec/Listing.spec` | `Listing` | `ListingTruncatedPrice`, `ListingWrongTag` |
 | `spec/Position.spec` | `Position` | `PositionBuggy` |
+| `spec/ERC20.spec` | `ERC20` | `ERC20KeepsAllowance`, `ERC20UncheckedAllowance` |
 
-For Vault, Tally and Token, whose storage has a mapping, both results assume that keccak256 gives
+For Vault, Tally, Token and ERC20, whose storage has a mapping, both results assume that keccak256 gives
 different keys different slots, as the other proofs about them do. The statements of a
 specification cover the deployed code, not the constructor. The specifications of Tally and Token
 also have an invariant, that the counts add up to the total (`sum(counts) == total`) and that the
@@ -95,6 +98,10 @@ range at `[start, start]`, and `ratsol-lean` proves that it establishes the inva
 `ratsol verify` proves both parts on its own, that every function keeps the invariant and that the
 deployment establishes it, and reports `PROVED` only if both are proved. A constructor that breaks
 the invariant is `UNKNOWN`.
+
+The specification of ERC20 reads single allowances, `allowance[from][msg.sender]`. It has no
+invariant, so it says nothing about the constructor, and it cannot say which events a call emits: a
+contract that emits a wrong event, or none, meets it too. The Foundry tests check the events.
 
 ## Layout
 
