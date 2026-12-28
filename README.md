@@ -4,6 +4,8 @@ Example contracts and specifications for RatSOL.
 
 RatSOL aims to give Solidity smart contracts, including contracts written by AI, a machine-checked proof that they meet their specification. These examples show what it supports, and serve as regression tests for [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean) and [`ratsol-cli`](https://github.com/RatSOL-labs/ratsol-cli).
 
+**Website:** [ratsol.dev](https://ratsol.dev) · **Documentation:** [ratsol.dev/docs](https://ratsol.dev/docs)
+
 > **Status:** public beta (0.x), like `ratsol` itself. With `ratsol verify`, the eight examples with a specification are `PROVED` and, with `cvc5`, each of their eleven mutants is `DISPROVED`.
 
 Please report problems with RatSOL, and with these examples, in the [issues of `ratsol-cli`](https://github.com/RatSOL-labs/ratsol-cli/issues/new/choose).
