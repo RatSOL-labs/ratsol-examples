@@ -26,6 +26,7 @@ Please report problems with RatSOL, and with these examples, in the [issues of `
 | [Budget](src/Budget.sol) (next release) | Custom errors, with `revert` and with `require`. The specification says when a call reverts, not with which error | `BudgetBuggy`: a request over the budget spends what is left |
 | [CappedCounter](src/CappedCounter.sol) (next release) | Inheritance: a base contract and an interface, `override` and `super`, and the invariant `count <= cap` | `CappedCounterBuggy`: the cap is checked before the addition |
 | [Quote](src/Quote.sol) (next release) | Functions with two return values, which the specification names | `QuoteBuggy`: the second value is wrong at the limit |
+| [Sale](src/Sale.sol) (next release) | `immutable` variables that the constructor sets, and a `__self` check on `address(this)` | `SaleOversold`: it sells more than the cap |
 | [Receiver](src/Receiver.sol) (next release) | `receive` and a non-payable `fallback` | `ReceiverBuggy`: `fallback` is payable |
 
 Each example has:
@@ -79,7 +80,7 @@ function withdraw(uint256 amount) {
 }
 ```
 
-Five specifications also have an `invariant`, a property that the deployment must establish and every call must keep:
+Six specifications also have an `invariant`, a property that the deployment must establish and every call must keep:
 
 | Specification | Invariant |
 |---|---|
@@ -87,6 +88,7 @@ Five specifications also have an `invariant`, a property that the deployment mus
 | `spec/Tally.spec` | `sum(counts) == total` |
 | `spec/Token.spec` | `sum(balanceOf) == totalSupply` |
 | `spec/Range.spec` | `low <= high` |
+| `spec/Sale.spec` | `__self == address(this)`, `price != 0` and `sold <= cap` |
 | `spec/CappedCounter.spec` | `count <= cap` |
 
 The other specifications say nothing about the constructor. No specification can say which events a call emits, so the Foundry tests check the events of ERC20.
