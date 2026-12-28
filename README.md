@@ -46,7 +46,7 @@ ratsol verify src/Owner.sol    # one example, which takes less than a minute
 ratsol verify                  # every contract with a specification, one after another
 ```
 
-The second command also lists the contracts without a specification, which are the mutants and the base contract of CappedCounter. With `ratsol` 0.1.0, run it on the examples of that release, `git checkout v0.1.0`. ERC20 takes several minutes.
+The second command also lists the contracts without a specification, which are the mutants. With `ratsol` 0.1.0, run it on the examples of that release, `git checkout v0.1.0`. ERC20 takes several minutes.
 
 To see a counterexample, verify a mutant against the specification of the correct contract. A specification names its contract, so make a copy with the mutant's name:
 
