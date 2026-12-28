@@ -6,7 +6,7 @@ RatSOL aims to give Solidity smart contracts, including contracts written by AI,
 
 **Website:** [ratsol.dev](https://ratsol.dev) · **Documentation:** [ratsol.dev/docs](https://ratsol.dev/docs)
 
-> **Status:** public beta (0.x), like `ratsol` itself. With `ratsol verify`, the eight examples with a specification are `PROVED` and, with `cvc5`, each of their eleven mutants is `DISPROVED`.
+> **Status:** public beta (0.x), like `ratsol` itself. With `ratsol verify`, the examples with a specification are `PROVED` and, with `cvc5`, each of their mutants is `DISPROVED`. Sale uses features that no release has yet.
 
 Please report problems with RatSOL, and with these examples, in the [issues of `ratsol-cli`](https://github.com/RatSOL-labs/ratsol-cli/issues/new/choose).
 
@@ -22,6 +22,7 @@ Please report problems with RatSOL, and with these examples, in the [issues of `
 | [Listing](src/Listing.sol) | State variables of many widths: `address`, `uint96`, `uint64`, `uint8`, `bytes4` and `bytes32` | `ListingTruncatedPrice`: the price wraps around. `ListingWrongTag`: the tag is taken from the terms |
 | [Position](src/Position.sol) | Signed integers: an `int256`, and two packed `int24` | `PositionBuggy`: a loss is not recorded |
 | [ERC20](src/ERC20.sol) | `transfer`, `approve` and `transferFrom`, allowances in a nested mapping, and events | `ERC20KeepsAllowance`: `transferFrom` does not lower the allowance. `ERC20UncheckedAllowance`: it does not check the allowance |
+| [Sale](src/Sale.sol) | `immutable` variables that the constructor sets, and a `__self` check on `address(this)`. It needs a version of `ratsol` after 0.1.0 | `SaleOversold`: it sells more than the cap |
 | [Receiver](src/Receiver.sol) | `receive` and a non-payable `fallback`. It tests the semantics and has no specification, since the specification language does not cover these two yet | `ReceiverBuggy`: `fallback` is payable |
 
 Each example has:
@@ -75,7 +76,7 @@ function withdraw(uint256 amount) {
 }
 ```
 
-Four specifications also have an `invariant`, a property that the deployment must establish and every call must keep:
+Five specifications also have an `invariant`, a property that the deployment must establish and every call must keep:
 
 | Specification | Invariant |
 |---|---|
@@ -83,6 +84,7 @@ Four specifications also have an `invariant`, a property that the deployment mus
 | `spec/Tally.spec` | `sum(counts) == total` |
 | `spec/Token.spec` | `sum(balanceOf) == totalSupply` |
 | `spec/Range.spec` | `low <= high` |
+| `spec/Sale.spec` | `__self == address(this)`, `price != 0` and `sold <= cap` |
 
 The other specifications say nothing about the constructor. No specification can say which events a call emits, so the Foundry tests check the events of ERC20.
 
