@@ -6,7 +6,7 @@ RatSOL aims to give Solidity smart contracts, including contracts written by AI,
 
 **Website:** [ratsol.dev](https://ratsol.dev) · **Documentation:** [ratsol.dev/docs](https://ratsol.dev/docs)
 
-> **Status:** public beta (0.x), like `ratsol` itself. With `ratsol verify`, the examples are `PROVED` and, with `cvc5`, each of their mutants is `DISPROVED`. The examples marked "next release" below use what `ratsol` 0.1.0 does not support: it reports them as `UNSUPPORTED` or `UNKNOWN`, or rejects their specification.
+> **Status:** public beta (0.x), like `ratsol` itself. With `ratsol verify`, the examples are `PROVED` and, with `cvc5`, each of their mutants is `DISPROVED`. They need `ratsol` 0.2.0; `ratsol` 0.1.0 does not support what some of them use.
 
 Please report problems with RatSOL, and with these examples, in the [issues of `ratsol-cli`](https://github.com/RatSOL-labs/ratsol-cli/issues/new/choose).
 
@@ -21,14 +21,14 @@ Please report problems with RatSOL, and with these examples, in the [issues of `
 | [Range](src/Range.sol) | Packed storage, `if/else`, `assert`, and the invariant `low <= high` | `RangeBuggy`: the range can shrink |
 | [Listing](src/Listing.sol) | State variables of many widths: `address`, `uint96`, `uint64`, `uint8`, `bytes4` and `bytes32` | `ListingTruncatedPrice`: the price wraps around. `ListingWrongTag`: the tag is taken from the terms |
 | [Position](src/Position.sol) | Signed integers: an `int256`, and two packed `int24` | `PositionBuggy`: a loss is not recorded |
-| [ERC20](src/ERC20.sol) (next release, for the events in its specification) | `transfer`, `approve` and `transferFrom`, allowances in a nested mapping, and events | `ERC20KeepsAllowance`: `transferFrom` does not lower the allowance. `ERC20UncheckedAllowance`: it does not check the allowance. `ERC20SilentTransferFrom`: it does not emit `Transfer` |
+| [ERC20](src/ERC20.sol) | `transfer`, `approve` and `transferFrom`, allowances in a nested mapping, and events | `ERC20KeepsAllowance`: `transferFrom` does not lower the allowance. `ERC20UncheckedAllowance`: it does not check the allowance. `ERC20SilentTransferFrom`: it does not emit `Transfer` |
 | [Gate](src/Gate.sol) | Modifiers that check before the body runs, and one whose code runs after it | `GateBuggy`: `pass` lacks a modifier |
-| [Budget](src/Budget.sol) (next release) | Custom errors, with `revert` and with `require`. The specification says when a call reverts, not with which error | `BudgetBuggy`: a request over the budget spends what is left |
-| [CappedCounter](src/CappedCounter.sol) (next release) | Inheritance: a base contract and an interface, `override` and `super`, and the invariant `count <= cap` | `CappedCounterBuggy`: the cap is checked before the addition |
-| [Quote](src/Quote.sol) (next release) | Functions with two return values, which the specification names | `QuoteBuggy`: the second value is wrong at the limit |
-| [Sale](src/Sale.sol) (next release) | `immutable` variables that the constructor sets, and a `__self` check on `address(this)` | `SaleOversold`: it sells more than the cap |
-| [Lending](src/Lending.sol) (next release) | Structs: one per user in a mapping, one in a state variable, one as a parameter and one as a return value | `LendingBuggy`: only the new amount is compared with the deposit, not the whole debt |
-| [Receiver](src/Receiver.sol) (next release) | `receive` and a non-payable `fallback` | `ReceiverBuggy`: `fallback` is payable |
+| [Budget](src/Budget.sol) | Custom errors, with `revert` and with `require`. The specification says when a call reverts, not with which error | `BudgetBuggy`: a request over the budget spends what is left |
+| [CappedCounter](src/CappedCounter.sol) | Inheritance: a base contract and an interface, `override` and `super`, and the invariant `count <= cap` | `CappedCounterBuggy`: the cap is checked before the addition |
+| [Quote](src/Quote.sol) | Functions with two return values, which the specification names | `QuoteBuggy`: the second value is wrong at the limit |
+| [Sale](src/Sale.sol) | `immutable` variables that the constructor sets, and a `__self` check on `address(this)` | `SaleOversold`: it sells more than the cap |
+| [Lending](src/Lending.sol) | Structs: one per user in a mapping, one in a state variable, one as a parameter and one as a return value | `LendingBuggy`: only the new amount is compared with the deposit, not the whole debt |
+| [Receiver](src/Receiver.sol) | `receive` and a non-payable `fallback` | `ReceiverBuggy`: `fallback` is payable |
 
 Each example has:
 
@@ -48,7 +48,7 @@ ratsol verify src/Owner.sol    # one example, which takes less than a minute
 ratsol verify                  # every contract with a specification, one after another
 ```
 
-The second command also lists the contracts without a specification, which are the mutants. With `ratsol` 0.1.0, run it on the examples of that release, `git checkout v0.1.0`. ERC20 takes several minutes.
+The second command also lists the contracts without a specification, which are the mutants. With `ratsol` 0.1.0, run it on the examples of that release, `git checkout v0.1.0`. ERC20 and Sale take several minutes each, and Sale needs about 8.4 GB of memory.
 
 To see a counterexample, verify a mutant against the specification of the correct contract. A specification names its contract, so make a copy with the mutant's name:
 
@@ -69,7 +69,7 @@ forge test
 
 ## Specifications
 
-A specification says, for each public function, when a call reverts (`reverts_if`) and what holds after a call that does not (`ensures`), with `old(...)` for values before the call and `result` for the return value. Several return values have names (next release). Arithmetic is on integers and does not wrap. From `spec/Vault.spec`:
+A specification says, for each public function, when a call reverts (`reverts_if`) and what holds after a call that does not (`ensures`), with `old(...)` for values before the call and `result` for the return value. Several return values have names. Arithmetic is on integers and does not wrap. From `spec/Vault.spec`:
 
 ```
 function withdraw(uint256 amount) {
@@ -92,7 +92,7 @@ Six specifications also have an `invariant`, a property that the deployment must
 | `spec/Sale.spec` | `__self == address(this)`, `price != 0` and `sold <= cap` |
 | `spec/CappedCounter.spec` | `count <= cap` |
 
-The other specifications say nothing about the constructor. The specification of ERC20 also lists the events of each function, with `emits` (next release).
+The other specifications say nothing about the constructor. The specification of ERC20 also lists the events of each function, with `emits`.
 
 The language is described in [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean#specifications), which keeps a copy of the specifications of Owner, Vault, Tally, Token, Range, Listing, Position and ERC20: after a change to one of them, run `python3 scripts/check_specs.py <path-to-ratsol-examples> --update` there.
 
