@@ -3,18 +3,26 @@ pragma solidity 0.8.39;
 
 import {ERC20} from "../src/ERC20.sol";
 import {ERC20KeepsAllowance} from "../src/mutants/ERC20KeepsAllowance.sol";
+import {ERC20SilentTransferFrom} from "../src/mutants/ERC20SilentTransferFrom.sol";
 import {ERC20UncheckedAllowance} from "../src/mutants/ERC20UncheckedAllowance.sol";
 
 interface Vm {
+    struct Log {
+        bytes32[] topics;
+        bytes data;
+        address emitter;
+    }
+
     function prank(address) external;
     function deal(address, uint256) external;
     function store(address, bytes32, bytes32) external;
     function expectEmit(bool, bool, bool, bool) external;
     function expectEmit(bool, bool, bool, bool, address) external;
+    function recordLogs() external;
+    function getRecordedLogs() external returns (Log[] memory);
 }
 
 /// Runs ERC20 and its mutants on the EVM. ALICE deploys each token and gets its supply of 100.
-/// The tests also check the events, about which spec/ERC20.spec says nothing.
 contract ERC20Test {
     Vm constant vm = Vm(address(uint160(uint256(keccak256("hevm cheat code")))));
     address constant ALICE = address(0xA11CE);
@@ -197,5 +205,15 @@ contract ERC20Test {
         ERC20UncheckedAllowance t = new ERC20UncheckedAllowance(100);
         (bool ok,) = transferFrom(address(t), BOB, ALICE, BOB, 30);
         require(ok && t.balanceOf(BOB) == 30 && t.allowance(ALICE, BOB) == MAX - 29);
+    }
+
+    function test_mutantMovesTokensWithoutAnEvent() public {
+        vm.prank(ALICE);
+        ERC20SilentTransferFrom t = new ERC20SilentTransferFrom(100);
+        approve(address(t), ALICE, BOB, 30);
+        vm.recordLogs();
+        (bool ok,) = transferFrom(address(t), BOB, ALICE, BOB, 30);
+        require(ok && t.balanceOf(BOB) == 30 && t.allowance(ALICE, BOB) == 0);
+        require(vm.getRecordedLogs().length == 0);
     }
 }
