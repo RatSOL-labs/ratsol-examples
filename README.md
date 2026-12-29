@@ -27,6 +27,7 @@ Please report problems with RatSOL, and with these examples, in the [issues of `
 | [CappedCounter](src/CappedCounter.sol) (next release) | Inheritance: a base contract and an interface, `override` and `super`, and the invariant `count <= cap` | `CappedCounterBuggy`: the cap is checked before the addition |
 | [Quote](src/Quote.sol) (next release) | Functions with two return values, which the specification names | `QuoteBuggy`: the second value is wrong at the limit |
 | [Sale](src/Sale.sol) (next release) | `immutable` variables that the constructor sets, and a `__self` check on `address(this)` | `SaleOversold`: it sells more than the cap |
+| [Lending](src/Lending.sol) (next release) | Structs: one per user in a mapping, one in a state variable, one as a parameter and one as a return value | `LendingBuggy`: only the new amount is compared with the deposit, not the whole debt |
 | [Receiver](src/Receiver.sol) (next release) | `receive` and a non-payable `fallback` | `ReceiverBuggy`: `fallback` is payable |
 
 Each example has:
