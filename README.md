@@ -8,7 +8,7 @@ RatSOL aims to give Solidity smart contracts, including contracts written by AI,
 
 > **Status:** public beta (0.x), like `ratsol` itself. With `ratsol verify`, the examples are `PROVED` and, with `cvc5`, each of their mutants is `DISPROVED`. They need `ratsol` 0.2.0; `ratsol` 0.1.0 does not support what some of them use.
 
-Please report problems with RatSOL, and with these examples, in the [issues of `ratsol-cli`](https://github.com/RatSOL-labs/ratsol-cli/issues/new/choose).
+Please report problems with RatSOL, and with these examples, in the [issues of `ratsol-cli`](https://github.com/RatSOL-labs/ratsol-cli/issues/new/choose), except a wrong `PROVED` or a security problem: see [SECURITY.md](SECURITY.md).
 
 ## The examples
 
@@ -95,6 +95,10 @@ Six specifications also have an `invariant`, a property that the deployment must
 The other specifications say nothing about the constructor. The specification of ERC20 also lists the events of each function, with `emits`.
 
 The language is described in [`ratsol-lean`](https://github.com/RatSOL-labs/ratsol-lean#specifications), which keeps a copy of the specifications of Owner, Vault, Tally, Token, Range, Listing, Position and ERC20: after a change to one of them, run `python3 scripts/check_specs.py <path-to-ratsol-examples> --update` there.
+
+## Contributing
+
+Fixes for open issues are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). Report a wrong `PROVED` or a security problem privately, as [SECURITY.md](SECURITY.md) says.
 
 ## License
 
